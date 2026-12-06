@@ -1,6 +1,6 @@
 // هر بار فایل‌ها را عوض کردید، این شماره را یکی بالا ببرید تا گوشی نسخه جدید را بگیرد
-const CACHE = 'shifts-v1';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
+const CACHE = 'shifts-v2';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png', './logo.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

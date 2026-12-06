@@ -19,8 +19,15 @@
   * { box-sizing:border-box; }
   body { margin:0; font-family:-apple-system, system-ui, Tahoma, sans-serif; background:var(--bg); color:var(--text);
          padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 90px); }
-  header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
-  h1 { font-size:22px; margin:0; }
+  .top { text-align:center; margin-bottom:14px; }
+  .logo { background:#fff; border-radius:16px; padding:8px 16px; display:inline-block; }
+  .logo img { width:min(62vw, 260px); display:block; }
+  .clock { margin-top:10px; }
+  .clock .time { font-size:46px; font-weight:800; line-height:1.1; letter-spacing:1px; }
+  .clock .date { font-size:19px; font-weight:600; margin-top:2px; }
+  .gear { position:fixed; left:16px; bottom:calc(env(safe-area-inset-bottom) + 18px); width:54px; height:54px;
+          border-radius:50%; padding:0; display:flex; align-items:center; justify-content:center;
+          background:var(--card); color:var(--text); box-shadow:0 4px 14px rgba(0,0,0,.2); }
   button { font:inherit; border:0; border-radius:10px; padding:10px 14px; background:var(--line); color:var(--text); cursor:pointer; }
   button.primary { background:var(--primary); color:#fff; }
   button.danger { background:transparent; color:var(--red); }
@@ -57,9 +64,12 @@
 </head>
 <body>
 
-<header>
-  <h1>شیفت‌ها</h1>
-  <button onclick="openSettings()">⚙️ تنظیمات</button>
+<header class="top">
+  <div class="logo"><img src="logo.png" alt="Bita Hoitotyö"></div>
+  <div id="clock" class="clock">
+    <div class="time"></div>
+    <div class="date"></div>
+  </div>
 </header>
 
 <div id="next" class="card next"></div>
@@ -73,6 +83,12 @@
 <div id="summary" class="card sum"></div>
 
 <button class="primary fab" onclick="openShift()">+ شیفت جدید</button>
+<button class="gear" onclick="openSettings()" aria-label="تنظیمات">
+  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+  </svg>
+</button>
 
 <!-- فرم شیفت -->
 <dialog id="shiftDlg">
@@ -427,6 +443,14 @@ function importData(input) {
   }).catch(() => alert('فایل پشتیبان معتبر نیست'));
   input.value = '';
 }
+
+// ---------- ساعت بالای صفحه ----------
+function tick() {
+  const now = new Date();
+  $('#clock .time').textContent = fmtT(now);
+  $('#clock .date').textContent = now.toLocaleDateString('fa-IR-u-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+tick(); setInterval(tick, 10 * 1000);
 
 // ---------- شروع ----------
 render();
