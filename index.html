@@ -160,7 +160,6 @@
     <button onclick="shiftDlg.close()">انصراف</button>
   </div>
   <div class="actions" id="fExtra">
-    <button onclick="addToCalendar([editing])">📅 افزودن به تقویم</button>
     <button class="danger" onclick="deleteShift()">حذف</button>
   </div>
 </dialog>
@@ -199,9 +198,8 @@
   <label>دقیقه اضافه رانندگی (برف و یخ زمستان)</label>
   <input type="number" id="sWinter" min="0">
 
-  <h3>تقویم آیفون و پشتیبان</h3>
+  <h3>پشتیبان</h3>
   <div class="actions" style="margin-top:6px">
-    <button onclick="addToCalendar(upcoming())">📅 همه شیفت‌های آینده به تقویم</button>
     <button onclick="exportData()">⬇️ گرفتن پشتیبان</button>
     <button onclick="importInput.click()">⬆️ بازگردانی پشتیبان</button>
     <input type="file" id="importInput" accept="application/json,.json" hidden onchange="importData(this)">
@@ -538,24 +536,6 @@ $('#sRest').oninput   = e => { db.settings.minRest = +e.target.value; save(); };
 $('#sPrep').oninput   = e => { db.settings.prep = +e.target.value; save(); };
 $('#sWinter').oninput = e => { db.settings.winter = +e.target.value; save(); };
 
-// ---------- تقویم آیفون (.ics) ----------
-const upcoming = () => db.shifts.filter(s => new Date(s.end) > new Date());
-function addToCalendar(list) {
-  if (!list.length) return alert('شیفتی برای افزودن نیست');
-  const f = d => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const txt = t => t.replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
-  const ev = list.flatMap(s => {
-    const d = drive(s.wp);
-    return ['BEGIN:VEVENT', `UID:${s.id}@shifts`, `DTSTAMP:${f(Date.now())}`,
-      `DTSTART:${f(s.start)}`, `DTEND:${f(s.end)}`, `SUMMARY:${txt('شیفت ' + wpOf(s.wp).name)}`,
-      ...(s.note ? [`DESCRIPTION:${txt(s.note)}`] : []),
-      `X-APPLE-TRAVEL-DURATION;VALUE=DURATION:PT${d}M`,
-      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${txt('وقت آماده شدن')}`,
-      `TRIGGER:-PT${d + (+db.settings.prep || 0)}M`, 'END:VALARM', 'END:VEVENT'];
-  });
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//shifts//fa', ...ev, 'END:VCALENDAR'].join('\r\n');
-  location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
-}
 
 // ---------- پشتیبان ----------
 async function exportData() {
