@@ -23,15 +23,11 @@
   * { box-sizing:border-box; }
   body { margin:0; font-size:20px; line-height:1.55; font-family:Vazirmatn, -apple-system, system-ui, Tahoma, sans-serif; background:var(--bg); color:var(--text);
          padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 90px); }
-  .top { text-align:center; background:#fff; color:#1d1d1f;
-          margin:calc(-1 * (env(safe-area-inset-top) + 12px)) -14px 14px;
-          padding:calc(env(safe-area-inset-top) + 14px) 14px 16px;
-          border-radius:0 0 22px 22px; box-shadow:0 2px 10px rgba(0,0,0,.06); }
-  .logo { display:inline-block; }
-  .logo img { width:min(43vw, 182px); display:block; }
-  .clock { margin-top:6px; direction:ltr; }
-  .clock .time { font-size:42px; font-weight:800; line-height:1.1; letter-spacing:1px; }
-  .clock .date { font-size:24px; font-weight:600; margin-top:2px; }
+  .top { direction:ltr; display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0 0 14px; }
+  .logo img { width:min(40vw, 170px); display:block; }
+  .clock { text-align:right; direction:ltr; }
+  .clock .time { font-size:42px; font-weight:800; line-height:1.05; letter-spacing:1px; font-variant-numeric:tabular-nums; }
+  .clock .date { font-size:17px; font-weight:600; margin-top:2px; color:var(--muted); }
   .gear { position:fixed; left:16px; bottom:calc(env(safe-area-inset-bottom) + 18px); width:54px; height:54px;
           border-radius:50%; padding:0; display:flex; align-items:center; justify-content:center;
           background:var(--card); color:var(--text); box-shadow:0 4px 14px rgba(0,0,0,.2); }
@@ -104,9 +100,10 @@
   .week .wday { font-family:Vazirmatn, -apple-system, system-ui, sans-serif; }
   @media (max-width:360px) { .wday .wd { font-size:13px; } .wday .dn { font-size:19px; } }
   @media (prefers-color-scheme: dark) {
-    .top { background:#000; box-shadow:none; }
     .clock .time, .clock .date { color:#9a9aa0; }
   }
+  .fab { white-space:nowrap; }
+  @media (max-width:360px) { .fab { padding:12px 20px; font-size:18px; } .clock .time { font-size:36px; } .clock .date { font-size:15px; } }
 </style>
 </head>
 <body>
@@ -143,7 +140,7 @@
 
 <!-- فرم شیفت -->
 <dialog id="shiftDlg">
-  <h2 id="shiftTitle" style="margin:0 0 4px;font-size:22px"></h2>
+  <h2 id="shiftTitle" tabindex="-1" autofocus style="margin:0 0 4px;font-size:22px;outline:none"></h2>
   <label>تاریخ</label>
   <input type="date" id="fDate">
   <label>محل کار</label>
@@ -390,8 +387,6 @@ function render() {
         <div class="bar" style="background:${w.color}"></div>
         <div style="flex:1">
           <div class="t"><bdi>${esc(w.name)}</bdi>، <bdi>${fmtT(s.start)} تا ${fmtT(s.end)}</bdi></div>
-          <div class="muted">🚗 حرکت ${fmtT(leaveTime(s))}، 🏠 خانه ${fmtT(homeTime(s))}${s.note ? '، ' + esc(s.note) : ''}</div>
-          ${warn[s.id] ? '' : rest[s.id] > 0 ? `<div class="rest">😴 استراحت قبل از این شیفت: ${fmtDur(rest[s.id])}</div>` : ''}
           ${(warn[s.id] || []).map(x => `<div class="warn ${x.level}">${x.text}</div>`).join('')}
         </div>
       </div>`;
@@ -439,6 +434,7 @@ function openShift(id, dateStr) {
   drawFormChips();
   updatePreview();
   shiftDlg.showModal();
+  $('#shiftTitle').focus(); // keep focus off the date field so the calendar does not pop up
 }
 
 function drawFormChips() {
@@ -586,7 +582,7 @@ function importData(input) {
 function tick() {
   const now = new Date();
   $('#clock .time').textContent = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-  $('#clock .date').textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  $('#clock .date').textContent = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 }
 tick(); setInterval(tick, 10 * 1000);
 
