@@ -57,6 +57,8 @@
   .chips { display:flex; flex-wrap:wrap; gap:6px; }
   .chip { padding:8px 12px; border-radius:20px; border:2px solid transparent; }
   .chip.on { border-color:var(--primary); }
+  .tplchip { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
+  .tplchip.sel { background:var(--primary); color:#fff; border-color:var(--primary); font-weight:700; }
   .actions { display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
   .actions .primary { flex:1; }
   .wp-row { display:grid; grid-template-columns:1fr 46px 70px 36px; gap:6px; margin-bottom:6px; align-items:center; }
@@ -145,7 +147,7 @@
   <input type="date" id="fDate">
   <label>محل کار</label>
   <div id="fWps" class="chips"></div>
-  <label>قالب سریع</label>
+  <label>قالب سریع <span class="muted" style="font-size:16px">(برای ویرایش، نگه دارید)</span></label>
   <div id="fPresets" class="chips"></div>
   <div class="row">
     <div><label>شروع</label><input type="time" id="fStart"></div>
@@ -178,6 +180,21 @@
 </dialog>
 
 <!-- تنظیمات -->
+<dialog id="tplDlg">
+  <h2 id="tplTitle" tabindex="-1" style="margin:0 0 4px;font-size:22px;outline:none">ویرایش قالب</h2>
+  <label>نام</label>
+  <input id="tName">
+  <div class="row">
+    <div><label>شروع</label><input type="time" id="tStart"></div>
+    <div><label>پایان</label><input type="time" id="tEnd"></div>
+  </div>
+  <div class="actions">
+    <button class="primary" onclick="savePreset()">ذخیره</button>
+    <button onclick="tplDlg.close()">انصراف</button>
+  </div>
+  <div class="actions"><button class="danger" onclick="deletePreset()">حذف این قالب</button></div>
+</dialog>
+
 <dialog id="setDlg">
   <h2 style="margin:0;font-size:22px">تنظیمات</h2>
 
@@ -439,10 +456,46 @@ function drawFormChips() {
   $('#fWps').innerHTML = db.workplaces.map(w =>
     `<button type="button" class="chip ${w.id === formWp ? 'on' : ''}" style="background:${w.color}33"
       onclick="formWp='${w.id}'; drawFormChips(); updatePreview()">${esc(w.name)}</button>`).join('');
+  drawPresets();
+}
+// quick templates: the one matching the start and end times is highlighted; press and hold to edit
+function drawPresets() {
+  const st = $('#fStart').value, en = $('#fEnd').value;
   $('#fPresets').innerHTML = db.presets.map((p, i) =>
-    `<button type="button" class="chip" onclick="usePreset(${i})">${esc(p.name)} ${fa(p.start.slice(0,2))}–${fa(p.end.slice(0,2))}</button>`).join('');
+    `<button type="button" class="chip tplchip ${p.start === st && p.end === en ? 'sel' : ''}" data-i="${i}">${esc(p.name)} ${fa(+p.start.slice(0,2))}–${fa(+p.end.slice(0,2))}</button>`).join('');
+  $('#fPresets').querySelectorAll('.tplchip').forEach(b => {
+    const i = +b.dataset.i;
+    let timer = null, held = false;
+    const cancel = () => { clearTimeout(timer); timer = null; };
+    b.addEventListener('pointerdown', () => { held = false; timer = setTimeout(() => { held = true; navigator.vibrate?.(20); editPreset(i); }, 550); });
+    b.addEventListener('pointerup', cancel);
+    b.addEventListener('pointerleave', cancel);
+    b.addEventListener('pointercancel', cancel);
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('click', () => { if (held) { held = false; return; } usePreset(i); });
+  });
 }
 function usePreset(i) { $('#fStart').value = db.presets[i].start; $('#fEnd').value = db.presets[i].end; updatePreview(); }
+
+// small editor for one template (opened by press-and-hold)
+let tplEditing = -1;
+function editPreset(i) {
+  tplEditing = i;
+  const p = db.presets[i];
+  $('#tName').value = p.name; $('#tStart').value = p.start; $('#tEnd').value = p.end;
+  tplDlg.showModal();
+  $('#tplTitle').focus();
+}
+function savePreset() {
+  const p = db.presets[tplEditing];
+  if (!p || !$('#tStart').value || !$('#tEnd').value) return;
+  p.name = $('#tName').value.trim() || p.name; p.start = $('#tStart').value; p.end = $('#tEnd').value;
+  save(); tplDlg.close(); drawPresets(); updatePreview();
+}
+function deletePreset() {
+  if (!confirm('این قالب حذف شود؟')) return;
+  db.presets.splice(tplEditing, 1); save(); tplDlg.close(); drawPresets();
+}
 
 // شیفتی که فرم الان نشان می‌دهد
 function formShift() {
@@ -455,6 +508,7 @@ function formShift() {
 }
 
 function updatePreview() {
+  drawPresets();
   const s = formShift();
   if (!s) { $('#fInfo').textContent = ''; $('#fWarn').innerHTML = ''; return; }
   const len = (new Date(s.end) - new Date(s.start)) / MIN;

@@ -1,5 +1,5 @@
 // Version name: change it whenever files change (old caches are deleted on update)
-const CACHE = 'shifts-v12';
+const CACHE = 'shifts-v13';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png', './logo.png', './logo-dark.png',
   './fonts/Vazirmatn-Regular.woff2', './fonts/Vazirmatn-SemiBold.woff2', './fonts/Vazirmatn-Bold.woff2', './fonts/Vazirmatn-ExtraBold.woff2'];
 
