@@ -41,6 +41,7 @@
   .bar { width:6px; border-radius:3px; flex:none; }
   .shift .t { font-weight:600; }
   .warn { font-size:13px; margin-top:4px; }
+  .rest { font-size:13px; margin-top:4px; color:#2e8b57; }
   .warn.red { color:var(--red); } .warn.orange { color:var(--orange); } .warn.yellow { color:var(--yellow); }
   .fab { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom) + 18px);
          padding:14px 28px; font-size:17px; border-radius:30px; box-shadow:0 4px 14px rgba(0,0,0,.25); }
@@ -206,7 +207,9 @@ const leaveTime = s => new Date(new Date(s.start) - drive(s.wp) * MIN);
 const homeTime  = s => new Date(+new Date(s.end) + drive(s.wp) * MIN);
 
 // ---------- بررسی تداخل، رسیدن و استراحت ----------
-function analyze(shifts) {
+// rest[id] = دقیقه استراحت در خانه قبل از این شیفت، nextOf[id] = شیفت بعدی
+const REST_WINDOW = 3 * 24 * 60; // استراحت بیش از ۳ روز را حساب نمی‌کنیم
+function analyze(shifts, rest = {}, nextOf = {}) {
   const s = [...shifts].sort((a, b) => a.start.localeCompare(b.start));
   const warn = {};
   const add = (id, level, text) => (warn[id] ||= []).push({ level, text });
@@ -214,6 +217,11 @@ function analyze(shifts) {
 
   for (let i = 0; i < s.length; i++) {
     const a = s[i], aEnd = new Date(a.end);
+    if (s[i + 1]) {
+      const b = s[i + 1], gap = (new Date(b.start) - aEnd) / MIN;
+      nextOf[a.id] = b;
+      if (gap >= 0 && gap <= REST_WINDOW) rest[b.id] = gap - drive(a.wp) - drive(b.wp);
+    }
     for (let j = i + 1; j < s.length; j++) {
       const b = s[j], bStart = new Date(b.start);
       const gap = (bStart - aEnd) / MIN; // دقیقه بین پایان a و شروع b
@@ -248,7 +256,8 @@ function moveMonth(n) { view.setMonth(view.getMonth() + n); render(); }
 
 function render() {
   const now = new Date();
-  const warn = analyze(db.shifts);
+  const rest = {}, nextOf = {};
+  const warn = analyze(db.shifts, rest, nextOf);
   const sorted = [...db.shifts].sort((a, b) => a.start.localeCompare(b.start));
 
   // کارت شیفت بعدی
@@ -264,7 +273,8 @@ function render() {
       <div>${fmtT(next.start)} تا ${fmtT(next.end)}</div>
       <div class="muted" style="margin-top:6px">${onShift
         ? `رسیدن به خانه حدود ${fmtT(homeTime(next))}`
-        : `🚗 حرکت از خانه ${fmtT(leaveTime(next))}، آماده شدن ${fmtT(leaveTime(next) - db.settings.prep * MIN)}`}</div>`;
+        : `🚗 حرکت از خانه ${fmtT(leaveTime(next))}، آماده شدن ${fmtT(leaveTime(next) - db.settings.prep * MIN)}`}</div>
+      <div class="rest" style="margin-top:4px">${restLine(next, rest, nextOf, onShift)}</div>`;
   }
 
   // فهرست ماه
@@ -283,6 +293,7 @@ function render() {
         <div style="flex:1">
           <div class="t"><bdi>${esc(w.name)}</bdi>، <bdi>${fmtT(s.start)} تا ${fmtT(s.end)}</bdi></div>
           <div class="muted">🚗 حرکت ${fmtT(leaveTime(s))}، 🏠 خانه ${fmtT(homeTime(s))}${s.note ? '، ' + esc(s.note) : ''}</div>
+          ${warn[s.id] ? '' : rest[s.id] > 0 ? `<div class="rest">😴 استراحت قبل از این شیفت: ${fmtDur(rest[s.id])}</div>` : ''}
           ${(warn[s.id] || []).map(x => `<div class="warn ${x.level}">${x.text}</div>`).join('')}
         </div>
       </div>`;
@@ -300,6 +311,17 @@ function render() {
      <span>کار ${fa((o.work / 60).toFixed(1))}، رانندگی ${fa((o.drive / 60).toFixed(1))} ساعت</span></div>`);
   $('#summary').innerHTML = rows.length ? '<b>جمع این ماه</b>' + rows.join('') : '';
   $('#summary').style.display = rows.length ? '' : 'none';
+}
+// خط استراحت در کارت بالای صفحه
+function restLine(sh, rest, nextOf, onShift) {
+  if (onShift) {
+    const n = nextOf[sh.id];
+    if (n && rest[n.id] > 0) return `😴 بعد از این شیفت حدود ${fmtDur(rest[n.id])} استراحت در خانه`;
+    if (n && rest[n.id] !== undefined) return '';
+    return '😴 بعد از این شیفت تا ۳ روز شیفتی نیست';
+  }
+  const left = (leaveTime(sh) - new Date()) / MIN;
+  return left > 0 ? `😴 تا حرکت بعدی ${fmtDur(left)} وقت استراحت` : '🚗 وقت حرکت است';
 }
 const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -347,8 +369,13 @@ function updatePreview() {
   $('#fInfo').textContent = `${fmtDur(len)}، 🚗 حرکت ${fmtT(leaveTime(s))}، 🏠 خانه ${fmtT(homeTime(s))}`
     + (new Date(s.end).getDate() !== new Date(s.start).getDate() ? ' (فردا)' : '');
   const others = db.shifts.filter(x => x.id !== s.id);
-  const w = analyze([...others, s])[s.id] || [];
-  $('#fWarn').innerHTML = w.map(x => `<div class="warn ${x.level}">${x.text}</div>`).join('');
+  const rest = {}, nextOf = {};
+  const w = analyze([...others, s], rest, nextOf)[s.id] || [];
+  const n = nextOf[s.id], parts = [];
+  if (rest[s.id] > 0) parts.push(`قبلش ${fmtDur(rest[s.id])}`);
+  if (n && rest[n.id] > 0) parts.push(`بعدش ${fmtDur(rest[n.id])}`);
+  $('#fWarn').innerHTML = (parts.length ? `<div class="rest">😴 استراحت در خانه: ${parts.join('، ')}</div>` : '')
+    + w.map(x => `<div class="warn ${x.level}">${x.text}</div>`).join('');
 }
 ['#fDate', '#fStart', '#fEnd'].forEach(sel => $(sel).addEventListener('input', updatePreview));
 
