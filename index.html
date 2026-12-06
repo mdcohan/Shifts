@@ -11,18 +11,25 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>شیفت‌ها</title>
 <style>
+  @font-face { font-family:Vazirmatn; src:url(fonts/Vazirmatn-Regular.woff2) format('woff2'); font-weight:400; font-display:swap; }
+  @font-face { font-family:Vazirmatn; src:url(fonts/Vazirmatn-SemiBold.woff2) format('woff2'); font-weight:600; font-display:swap; }
+  @font-face { font-family:Vazirmatn; src:url(fonts/Vazirmatn-Bold.woff2) format('woff2'); font-weight:700; font-display:swap; }
+  @font-face { font-family:Vazirmatn; src:url(fonts/Vazirmatn-ExtraBold.woff2) format('woff2'); font-weight:800; font-display:swap; }
   :root { --bg:#f4f5f7; --card:#fff; --text:#1d1d1f; --muted:#6e6e73; --line:#e3e3e8; --primary:#2a6f97;
           --red:#d62828; --orange:#e67e22; --yellow:#c9a400; }
   @media (prefers-color-scheme: dark) {
     :root { --bg:#111; --card:#1c1c1e; --text:#f2f2f7; --muted:#9a9aa0; --line:#2c2c2e; }
   }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:-apple-system, system-ui, Tahoma, sans-serif; background:var(--bg); color:var(--text);
+  body { margin:0; font-family:Vazirmatn, -apple-system, system-ui, Tahoma, sans-serif; background:var(--bg); color:var(--text);
          padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 90px); }
-  .top { text-align:center; margin-bottom:14px; }
-  .logo { background:#fff; border-radius:16px; padding:8px 16px; display:inline-block; }
+  .top { text-align:center; background:#fff; color:#1d1d1f;
+          margin:calc(-1 * (env(safe-area-inset-top) + 12px)) -14px 14px;
+          padding:calc(env(safe-area-inset-top) + 14px) 14px 16px;
+          border-radius:0 0 22px 22px; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+  .logo { display:inline-block; }
   .logo img { width:min(62vw, 260px); display:block; }
-  .clock { margin-top:10px; }
+  .clock { margin-top:6px; direction:ltr; }
   .clock .time { font-size:46px; font-weight:800; line-height:1.1; letter-spacing:1px; }
   .clock .date { font-size:19px; font-weight:600; margin-top:2px; }
   .gear { position:fixed; left:16px; bottom:calc(env(safe-area-inset-bottom) + 18px); width:54px; height:54px;
@@ -511,8 +518,8 @@ function importData(input) {
 // ---------- ساعت بالای صفحه ----------
 function tick() {
   const now = new Date();
-  $('#clock .time').textContent = fmtT(now);
-  $('#clock .date').textContent = now.toLocaleDateString('fa-IR-u-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  $('#clock .time').textContent = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  $('#clock .date').textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 tick(); setInterval(tick, 10 * 1000);
 
