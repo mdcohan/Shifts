@@ -1,5 +1,5 @@
 // هر بار فایل‌ها را عوض کردید، این شماره را یکی بالا ببرید تا گوشی نسخه جدید را بگیرد
-const CACHE = 'shifts-v3';
+const CACHE = 'shifts-v4';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png', './logo.png'];
 
 self.addEventListener('install', e => {

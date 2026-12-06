@@ -59,6 +59,17 @@
   .wp-row { display:grid; grid-template-columns:1fr 46px 70px 36px; gap:6px; margin-bottom:6px; align-items:center; }
   .wp-row input[type=color] { padding:2px; height:42px; }
   .preset-row { display:grid; grid-template-columns:1fr 1fr 1fr 36px; gap:6px; margin-bottom:6px; }
+  dialog.alert { padding:0; overflow:hidden; width:min(92vw, 420px); }
+  .a-head { color:#fff; text-align:center; padding:22px 16px 16px; }
+  .a-head.red { background:var(--red); } .a-head.orange { background:var(--orange); } .a-head.yellow { background:#b8860b; }
+  .a-icon { font-size:46px; line-height:1; }
+  .a-title { font-size:21px; font-weight:800; margin-top:8px; }
+  .a-body { padding:16px; font-size:16px; line-height:1.7; }
+  .a-body .item { padding:10px 12px; border-radius:10px; background:var(--bg); margin-bottom:8px; }
+  .a-actions { display:flex; flex-direction:column; gap:8px; padding:0 16px 16px; }
+  .a-actions button { padding:14px; font-size:17px; font-weight:700; }
+  .a-back { background:var(--primary); color:#fff; }
+  .a-save { background:transparent; border:2px solid var(--line) !important; }
   h3 { margin:18px 0 4px; font-size:16px; }
   .sum div { display:flex; justify-content:space-between; padding:4px 0; font-size:14px; }
 </style>
@@ -115,6 +126,19 @@
   <div class="actions" id="fExtra">
     <button onclick="addToCalendar([editing])">📅 افزودن به تقویم</button>
     <button class="danger" onclick="deleteShift()">حذف</button>
+  </div>
+</dialog>
+
+<!-- پنجره هشدار قبل از ذخیره -->
+<dialog id="alertDlg" class="alert">
+  <div id="aHead" class="a-head">
+    <div class="a-icon">⚠️</div>
+    <div id="aTitle" class="a-title"></div>
+  </div>
+  <div id="aBody" class="a-body"></div>
+  <div class="a-actions">
+    <button class="a-back" onclick="alertDlg.close()">برگرد، اصلاح می‌کنم</button>
+    <button id="aSave" class="a-save" onclick="alertDlg.close(); saveShift(true)">با این حال ذخیره کن</button>
   </div>
 </dialog>
 
@@ -379,14 +403,27 @@ function updatePreview() {
 }
 ['#fDate', '#fStart', '#fEnd'].forEach(sel => $(sel).addEventListener('input', updatePreview));
 
-function saveShift() {
+function saveShift(confirmed = false) {
   const s = formShift();
   if (!s) return alert('تاریخ، ساعت و محل کار را کامل کنید');
+  if (!confirmed) {
+    const w = analyze([...db.shifts.filter(x => x.id !== s.id), s])[s.id] || [];
+    if (w.length) return showAlert(w);
+  }
   if (!editing) s.id = uid();
   db.shifts = db.shifts.filter(x => x.id !== s.id).concat(s);
   save(); shiftDlg.close();
   view = new Date(s.start); view.setDate(1);
   render();
+}
+const ALERT_TITLE = { red: 'این شیفت با شیفت دیگری تداخل دارد', orange: 'به موقع به این شیفت نمی‌رسی', yellow: 'استراحتت کافی نیست' };
+function showAlert(w) {
+  const level = ['red', 'orange', 'yellow'].find(l => w.some(x => x.level === l));
+  $('#aHead').className = 'a-head ' + level;
+  $('#aTitle').textContent = ALERT_TITLE[level];
+  $('#aBody').innerHTML = w.map(x => `<div class="item">${x.text}</div>`).join('')
+    + '<div class="muted">می‌توانی برگردی و ساعت را عوض کنی، یا اگر آگاهانه قبولش کرده‌ای، ذخیره کنی.</div>';
+  alertDlg.showModal();
 }
 function deleteShift() {
   if (!confirm('این شیفت حذف شود؟')) return;
