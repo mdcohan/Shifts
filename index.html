@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="شیفت‌ها">
+<meta name="theme-color" content="#2a6f97">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>شیفت‌ها</title>
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --text:#1d1d1f; --muted:#6e6e73; --line:#e3e3e8; --primary:#2a6f97;
+          --red:#d62828; --orange:#e67e22; --yellow:#c9a400; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111; --card:#1c1c1e; --text:#f2f2f7; --muted:#9a9aa0; --line:#2c2c2e; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system, system-ui, Tahoma, sans-serif; background:var(--bg); color:var(--text);
+         padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 90px); }
+  header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  h1 { font-size:22px; margin:0; }
+  button { font:inherit; border:0; border-radius:10px; padding:10px 14px; background:var(--line); color:var(--text); cursor:pointer; }
+  button.primary { background:var(--primary); color:#fff; }
+  button.danger { background:transparent; color:var(--red); }
+  .card { background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .next .big { font-size:20px; font-weight:700; margin:4px 0; }
+  .muted { color:var(--muted); font-size:14px; }
+  .month { display:flex; justify-content:space-between; align-items:center; margin:16px 0 8px; }
+  .month b { font-size:17px; }
+  .day { font-size:14px; color:var(--muted); margin:14px 4px 6px; }
+  .shift { display:flex; gap:10px; background:var(--card); border-radius:12px; padding:12px; margin-bottom:6px; cursor:pointer; }
+  .bar { width:6px; border-radius:3px; flex:none; }
+  .shift .t { font-weight:600; }
+  .warn { font-size:13px; margin-top:4px; }
+  .warn.red { color:var(--red); } .warn.orange { color:var(--orange); } .warn.yellow { color:var(--yellow); }
+  .fab { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom) + 18px);
+         padding:14px 28px; font-size:17px; border-radius:30px; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+  dialog { border:0; border-radius:16px; padding:16px; width:min(94vw, 460px); background:var(--card); color:var(--text); max-height:88vh; }
+  dialog::backdrop { background:rgba(0,0,0,.4); }
+  label { display:block; font-size:14px; color:var(--muted); margin:12px 0 4px; }
+  input, select, textarea { font:inherit; width:100%; padding:10px; border-radius:10px; border:1px solid var(--line);
+                            background:var(--bg); color:var(--text); }
+  .row { display:flex; gap:8px; } .row > * { flex:1; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { padding:8px 12px; border-radius:20px; border:2px solid transparent; }
+  .chip.on { border-color:var(--primary); }
+  .actions { display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+  .actions .primary { flex:1; }
+  .wp-row { display:grid; grid-template-columns:1fr 46px 70px 36px; gap:6px; margin-bottom:6px; align-items:center; }
+  .wp-row input[type=color] { padding:2px; height:42px; }
+  .preset-row { display:grid; grid-template-columns:1fr 1fr 1fr 36px; gap:6px; margin-bottom:6px; }
+  h3 { margin:18px 0 4px; font-size:16px; }
+  .sum div { display:flex; justify-content:space-between; padding:4px 0; font-size:14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>شیفت‌ها</h1>
+  <button onclick="openSettings()">⚙️ تنظیمات</button>
+</header>
+
+<div id="next" class="card next"></div>
+
+<div class="month">
+  <button onclick="moveMonth(-1)">ماه قبل</button>
+  <b id="monthTitle"></b>
+  <button onclick="moveMonth(1)">ماه بعد</button>
+</div>
+<div id="list"></div>
+<div id="summary" class="card sum"></div>
+
+<button class="primary fab" onclick="openShift()">+ شیفت جدید</button>
+
+<!-- فرم شیفت -->
+<dialog id="shiftDlg">
+  <h2 id="shiftTitle" style="margin:0 0 4px;font-size:18px"></h2>
+  <label>تاریخ</label>
+  <input type="date" id="fDate">
+  <label>محل کار</label>
+  <div id="fWps" class="chips"></div>
+  <label>قالب سریع</label>
+  <div id="fPresets" class="chips"></div>
+  <div class="row">
+    <div><label>شروع</label><input type="time" id="fStart"></div>
+    <div><label>پایان</label><input type="time" id="fEnd"></div>
+  </div>
+  <label>یادداشت</label>
+  <input id="fNote" placeholder="اختیاری">
+  <div id="fInfo" class="muted" style="margin-top:12px"></div>
+  <div id="fWarn"></div>
+  <div class="actions">
+    <button class="primary" onclick="saveShift()">ذخیره</button>
+    <button onclick="shiftDlg.close()">انصراف</button>
+  </div>
+  <div class="actions" id="fExtra">
+    <button onclick="addToCalendar([editing])">📅 افزودن به تقویم</button>
+    <button class="danger" onclick="deleteShift()">حذف</button>
+  </div>
+</dialog>
+
+<!-- تنظیمات -->
+<dialog id="setDlg">
+  <h2 style="margin:0;font-size:18px">تنظیمات</h2>
+
+  <h3>محل‌های کار</h3>
+  <div class="muted">نام، رنگ، دقیقه رانندگی از خانه</div>
+  <div id="sWps" style="margin-top:6px"></div>
+  <button onclick="addWp()">+ محل کار</button>
+
+  <h3>قالب‌های شیفت</h3>
+  <div id="sPresets"></div>
+  <button onclick="addPreset()">+ قالب</button>
+
+  <h3>استراحت و رانندگی</h3>
+  <label>حداقل استراحت در خانه (ساعت)</label>
+  <input type="number" id="sRest" min="0" step="0.5">
+  <label>زمان آماده شدن قبل از حرکت (دقیقه)</label>
+  <input type="number" id="sPrep" min="0">
+  <label>دقیقه اضافه رانندگی (برف و یخ زمستان)</label>
+  <input type="number" id="sWinter" min="0">
+
+  <h3>تقویم آیفون و پشتیبان</h3>
+  <div class="actions" style="margin-top:6px">
+    <button onclick="addToCalendar(upcoming())">📅 همه شیفت‌های آینده به تقویم</button>
+    <button onclick="exportData()">⬇️ گرفتن پشتیبان</button>
+    <button onclick="importInput.click()">⬆️ بازگردانی پشتیبان</button>
+    <input type="file" id="importInput" accept="application/json,.json" hidden onchange="importData(this)">
+  </div>
+
+  <div class="actions">
+    <button class="primary" onclick="setDlg.close(); render()">بستن</button>
+  </div>
+</dialog>
+
+<script>
+// ---------- داده‌ها ----------
+const KEY = 'nurse-shifts-v1';
+const MIN = 60000;
+const DEFAULT = {
+  workplaces: [
+    { id: 'w1', name: 'محل کار ۱', color: '#2a9d8f', commute: 35 },
+    { id: 'w2', name: 'محل کار ۲', color: '#e76f51', commute: 35 },
+  ],
+  presets: [
+    { name: 'صبح', start: '07:00', end: '15:00' },
+    { name: 'عصر', start: '13:00', end: '21:00' },
+    { name: 'شب',  start: '21:00', end: '07:00' },
+  ],
+  settings: { minRest: 8, prep: 30, winter: 0 },
+  shifts: [], // { id, wp, start: ISO, end: ISO, note }
+};
+
+let db = load();
+function load() {
+  try { return { ...structuredClone(DEFAULT), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
+  catch { return structuredClone(DEFAULT); }
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
+navigator.storage?.persist?.();
+
+// ---------- ابزارها ----------
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const wpOf = id => db.workplaces.find(w => w.id === id) || { name: '؟', color: '#999', commute: 0 };
+const drive = wpId => (+wpOf(wpId).commute || 0) + (+db.settings.winter || 0); // دقیقه
+const fa = n => Number(n).toLocaleString('fa-IR');
+const fmtT = d => new Date(d).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const fmtD = d => new Date(d).toLocaleDateString('fa-IR-u-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long' });
+function fmtDur(min) {
+  min = Math.round(min);
+  const h = Math.floor(Math.abs(min) / 60), m = Math.abs(min) % 60;
+  const parts = [];
+  if (h) parts.push(fa(h) + ' ساعت');
+  if (m || !h) parts.push(fa(m) + ' دقیقه');
+  return parts.join(' و ');
+}
+const pad = n => String(n).padStart(2, '0');
+const toDateInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const toTimeInput = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+// ساخت زمان به وقت گوشی (تغییر ساعت تابستانی خودکار حساب می‌شود)
+function mk(dateStr, timeStr, addDay = 0) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const [h, mi] = timeStr.split(':').map(Number);
+  return new Date(y, m - 1, d + addDay, h, mi);
+}
+const leaveTime = s => new Date(new Date(s.start) - drive(s.wp) * MIN);
+const homeTime  = s => new Date(+new Date(s.end) + drive(s.wp) * MIN);
+
+// ---------- بررسی تداخل، رسیدن و استراحت ----------
+function analyze(shifts) {
+  const s = [...shifts].sort((a, b) => a.start.localeCompare(b.start));
+  const warn = {};
+  const add = (id, level, text) => (warn[id] ||= []).push({ level, text });
+  const minRest = (+db.settings.minRest || 0) * 60;
+
+  for (let i = 0; i < s.length; i++) {
+    const a = s[i], aEnd = new Date(a.end);
+    for (let j = i + 1; j < s.length; j++) {
+      const b = s[j], bStart = new Date(b.start);
+      const gap = (bStart - aEnd) / MIN; // دقیقه بین پایان a و شروع b
+      if (gap > 24 * 60) break;
+
+      if (gap < 0) { // 🔴 هم‌پوشانی
+        add(a.id, 'red', `🔴 تداخل با شیفت ${wpOf(b.wp).name} (${fmtT(b.start)})`);
+        add(b.id, 'red', `🔴 تداخل با شیفت ${wpOf(a.wp).name} (${fmtT(a.start)} تا ${fmtT(a.end)})`);
+        continue;
+      }
+      if (j !== i + 1) continue; // استراحت فقط با شیفت بلافاصله بعدی
+
+      if (a.wp !== b.wp && gap < drive(b.wp)) { // 🟠 نمی‌رسد
+        const t = `🟠 فقط ${fmtDur(gap)} فرصت؛ رانندگی تا ${wpOf(b.wp).name} حدود ${fmtDur(drive(b.wp))}`;
+        add(a.id, 'orange', t); add(b.id, 'orange', t);
+        continue;
+      }
+      const atHome = gap - drive(a.wp) - drive(b.wp); // 🟡 استراحت واقعی در خانه
+      if (atHome < minRest) {
+        add(b.id, 'yellow', atHome > 0
+          ? `🟡 استراحت در خانه فقط ${fmtDur(atHome)} (رسیدن ${fmtT(homeTime(a))}، حرکت ${fmtT(leaveTime(b))})`
+          : `🟡 فرصت رفتن به خانه نیست؛ پشت سر شیفت ${wpOf(a.wp).name}`);
+      }
+    }
+  }
+  return warn;
+}
+
+// ---------- نمایش ----------
+let view = new Date(); view.setDate(1);
+function moveMonth(n) { view.setMonth(view.getMonth() + n); render(); }
+
+function render() {
+  const now = new Date();
+  const warn = analyze(db.shifts);
+  const sorted = [...db.shifts].sort((a, b) => a.start.localeCompare(b.start));
+
+  // کارت شیفت بعدی
+  const next = sorted.find(s => new Date(s.end) > now);
+  if (!next) {
+    $('#next').innerHTML = '<div class="muted">شیفتی در پیش نیست</div>';
+  } else {
+    const w = wpOf(next.wp);
+    const onShift = new Date(next.start) <= now;
+    $('#next').innerHTML = `
+      <div class="muted">${onShift ? 'الان سر شیفت' : 'شیفت بعدی'}، ${fmtD(next.start)}</div>
+      <div class="big" style="color:${w.color}">${w.name}</div>
+      <div>${fmtT(next.start)} تا ${fmtT(next.end)}</div>
+      <div class="muted" style="margin-top:6px">${onShift
+        ? `رسیدن به خانه حدود ${fmtT(homeTime(next))}`
+        : `🚗 حرکت از خانه ${fmtT(leaveTime(next))}، آماده شدن ${fmtT(leaveTime(next) - db.settings.prep * MIN)}`}</div>`;
+  }
+
+  // فهرست ماه
+  $('#monthTitle').textContent = view.toLocaleDateString('fa-IR-u-ca-gregory', { month: 'long', year: 'numeric' });
+  const inMonth = sorted.filter(s => {
+    const d = new Date(s.start);
+    return d.getFullYear() === view.getFullYear() && d.getMonth() === view.getMonth();
+  });
+  let html = '', lastDay = '';
+  for (const s of inMonth) {
+    const w = wpOf(s.wp), day = fmtD(s.start);
+    if (day !== lastDay) { html += `<div class="day">${day}</div>`; lastDay = day; }
+    html += `
+      <div class="shift" onclick="openShift('${s.id}')">
+        <div class="bar" style="background:${w.color}"></div>
+        <div style="flex:1">
+          <div class="t"><bdi>${esc(w.name)}</bdi>، <bdi>${fmtT(s.start)} تا ${fmtT(s.end)}</bdi></div>
+          <div class="muted">🚗 حرکت ${fmtT(leaveTime(s))}، 🏠 خانه ${fmtT(homeTime(s))}${s.note ? '، ' + esc(s.note) : ''}</div>
+          ${(warn[s.id] || []).map(x => `<div class="warn ${x.level}">${x.text}</div>`).join('')}
+        </div>
+      </div>`;
+  }
+  $('#list').innerHTML = html || '<div class="card muted">این ماه شیفتی ثبت نشده</div>';
+
+  // جمع ماه
+  const sum = {};
+  for (const s of inMonth) {
+    const o = (sum[s.wp] ||= { n: 0, work: 0, drive: 0 });
+    o.n++; o.work += (new Date(s.end) - new Date(s.start)) / MIN; o.drive += 2 * drive(s.wp);
+  }
+  const rows = Object.entries(sum).map(([id, o]) =>
+    `<div><span style="color:${wpOf(id).color}">● ${wpOf(id).name} (${fa(o.n)} شیفت)</span>
+     <span>کار ${fa((o.work / 60).toFixed(1))}، رانندگی ${fa((o.drive / 60).toFixed(1))} ساعت</span></div>`);
+  $('#summary').innerHTML = rows.length ? '<b>جمع این ماه</b>' + rows.join('') : '';
+  $('#summary').style.display = rows.length ? '' : 'none';
+}
+const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- فرم شیفت ----------
+let editing = null, formWp = null;
+
+function openShift(id) {
+  editing = db.shifts.find(s => s.id === id) || null;
+  const d = editing ? new Date(editing.start) : new Date();
+  formWp = editing ? editing.wp : db.workplaces[0]?.id;
+  $('#shiftTitle').textContent = editing ? 'ویرایش شیفت' : 'شیفت جدید';
+  $('#fDate').value = toDateInput(d);
+  $('#fStart').value = editing ? toTimeInput(new Date(editing.start)) : db.presets[0]?.start || '07:00';
+  $('#fEnd').value = editing ? toTimeInput(new Date(editing.end)) : db.presets[0]?.end || '15:00';
+  $('#fNote').value = editing?.note || '';
+  $('#fExtra').style.display = editing ? '' : 'none';
+  drawFormChips();
+  updatePreview();
+  shiftDlg.showModal();
+}
+
+function drawFormChips() {
+  $('#fWps').innerHTML = db.workplaces.map(w =>
+    `<button type="button" class="chip ${w.id === formWp ? 'on' : ''}" style="background:${w.color}33"
+      onclick="formWp='${w.id}'; drawFormChips(); updatePreview()">${esc(w.name)}</button>`).join('');
+  $('#fPresets').innerHTML = db.presets.map((p, i) =>
+    `<button type="button" class="chip" onclick="usePreset(${i})">${esc(p.name)} ${fa(p.start.slice(0,2))}–${fa(p.end.slice(0,2))}</button>`).join('');
+}
+function usePreset(i) { $('#fStart').value = db.presets[i].start; $('#fEnd').value = db.presets[i].end; updatePreview(); }
+
+// شیفتی که فرم الان نشان می‌دهد
+function formShift() {
+  const date = $('#fDate').value, st = $('#fStart').value, en = $('#fEnd').value;
+  if (!date || !st || !en || !formWp) return null;
+  const start = mk(date, st);
+  let end = mk(date, en);
+  if (end <= start) end = mk(date, en, 1); // شیفت شب: پایان فردا
+  return { id: editing?.id || 'new', wp: formWp, start: start.toISOString(), end: end.toISOString(), note: $('#fNote').value.trim() };
+}
+
+function updatePreview() {
+  const s = formShift();
+  if (!s) { $('#fInfo').textContent = ''; $('#fWarn').innerHTML = ''; return; }
+  const len = (new Date(s.end) - new Date(s.start)) / MIN;
+  $('#fInfo').textContent = `${fmtDur(len)}، 🚗 حرکت ${fmtT(leaveTime(s))}، 🏠 خانه ${fmtT(homeTime(s))}`
+    + (new Date(s.end).getDate() !== new Date(s.start).getDate() ? ' (فردا)' : '');
+  const others = db.shifts.filter(x => x.id !== s.id);
+  const w = analyze([...others, s])[s.id] || [];
+  $('#fWarn').innerHTML = w.map(x => `<div class="warn ${x.level}">${x.text}</div>`).join('');
+}
+['#fDate', '#fStart', '#fEnd'].forEach(sel => $(sel).addEventListener('input', updatePreview));
+
+function saveShift() {
+  const s = formShift();
+  if (!s) return alert('تاریخ، ساعت و محل کار را کامل کنید');
+  if (!editing) s.id = uid();
+  db.shifts = db.shifts.filter(x => x.id !== s.id).concat(s);
+  save(); shiftDlg.close();
+  view = new Date(s.start); view.setDate(1);
+  render();
+}
+function deleteShift() {
+  if (!confirm('این شیفت حذف شود؟')) return;
+  db.shifts = db.shifts.filter(x => x.id !== editing.id);
+  save(); shiftDlg.close(); render();
+}
+
+// ---------- تنظیمات ----------
+function openSettings() {
+  drawSettings();
+  $('#sRest').value = db.settings.minRest;
+  $('#sPrep').value = db.settings.prep;
+  $('#sWinter').value = db.settings.winter;
+  setDlg.showModal();
+}
+function drawSettings() {
+  $('#sWps').innerHTML = db.workplaces.map((w, i) => `
+    <div class="wp-row">
+      <input value="${esc(w.name)}" oninput="db.workplaces[${i}].name=this.value; save()">
+      <input type="color" value="${w.color}" oninput="db.workplaces[${i}].color=this.value; save()">
+      <input type="number" min="0" value="${w.commute}" oninput="db.workplaces[${i}].commute=+this.value; save()">
+      <button onclick="delWp(${i})">✕</button>
+    </div>`).join('');
+  $('#sPresets').innerHTML = db.presets.map((p, i) => `
+    <div class="preset-row">
+      <input value="${esc(p.name)}" oninput="db.presets[${i}].name=this.value; save()">
+      <input type="time" value="${p.start}" oninput="db.presets[${i}].start=this.value; save()">
+      <input type="time" value="${p.end}" oninput="db.presets[${i}].end=this.value; save()">
+      <button onclick="db.presets.splice(${i},1); save(); drawSettings()">✕</button>
+    </div>`).join('');
+}
+function addWp() {
+  db.workplaces.push({ id: uid(), name: 'محل جدید', color: '#6c5ce7', commute: 35 });
+  save(); drawSettings();
+}
+function delWp(i) {
+  if (db.shifts.some(s => s.wp === db.workplaces[i].id)) return alert('برای این محل شیفت ثبت شده؛ اول شیفت‌هایش را حذف کنید.');
+  db.workplaces.splice(i, 1); save(); drawSettings();
+}
+function addPreset() { db.presets.push({ name: 'قالب', start: '08:00', end: '16:00' }); save(); drawSettings(); }
+$('#sRest').oninput   = e => { db.settings.minRest = +e.target.value; save(); };
+$('#sPrep').oninput   = e => { db.settings.prep = +e.target.value; save(); };
+$('#sWinter').oninput = e => { db.settings.winter = +e.target.value; save(); };
+
+// ---------- تقویم آیفون (.ics) ----------
+const upcoming = () => db.shifts.filter(s => new Date(s.end) > new Date());
+function addToCalendar(list) {
+  if (!list.length) return alert('شیفتی برای افزودن نیست');
+  const f = d => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const txt = t => t.replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const ev = list.flatMap(s => {
+    const d = drive(s.wp);
+    return ['BEGIN:VEVENT', `UID:${s.id}@shifts`, `DTSTAMP:${f(Date.now())}`,
+      `DTSTART:${f(s.start)}`, `DTEND:${f(s.end)}`, `SUMMARY:${txt('شیفت ' + wpOf(s.wp).name)}`,
+      ...(s.note ? [`DESCRIPTION:${txt(s.note)}`] : []),
+      `X-APPLE-TRAVEL-DURATION;VALUE=DURATION:PT${d}M`,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${txt('وقت آماده شدن')}`,
+      `TRIGGER:-PT${d + (+db.settings.prep || 0)}M`, 'END:VALARM', 'END:VEVENT'];
+  });
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//shifts//fa', ...ev, 'END:VCALENDAR'].join('\r\n');
+  location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+}
+
+// ---------- پشتیبان ----------
+async function exportData() {
+  const name = `shifts-backup-${toDateInput(new Date())}.json`;
+  const file = new File([JSON.stringify(db, null, 1)], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: name });
+  a.click();
+}
+function importData(input) {
+  const file = input.files[0]; if (!file) return;
+  file.text().then(t => {
+    const data = JSON.parse(t);
+    if (!Array.isArray(data.shifts)) throw new Error();
+    if (!confirm(`${fa(data.shifts.length)} شیفت در فایل هست. جایگزین داده‌های فعلی شود؟`)) return;
+    db = { ...structuredClone(DEFAULT), ...data }; save(); setDlg.close(); render();
+  }).catch(() => alert('فایل پشتیبان معتبر نیست'));
+  input.value = '';
+}
+
+// ---------- شروع ----------
+render();
+setInterval(render, 60 * 1000); // کارت «شیفت بعدی» به‌روز بماند
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
