@@ -103,12 +103,19 @@
   .wday.today .dots i { box-shadow:0 0 0 1.5px #fff; }
   .week .wday { font-family:Vazirmatn, -apple-system, system-ui, sans-serif; }
   @media (max-width:360px) { .wday .wd { font-size:13px; } .wday .dn { font-size:19px; } }
+  @media (prefers-color-scheme: dark) {
+    .top { background:#000; box-shadow:none; }
+    .clock .time, .clock .date { color:#9a9aa0; }
+  }
 </style>
 </head>
 <body>
 
 <header class="top">
-  <div class="logo"><img src="logo.png" alt="Bita Hoitotyö"></div>
+  <div class="logo"><picture>
+    <source srcset="logo-dark.png" media="(prefers-color-scheme: dark)">
+    <img src="logo.png" alt="Bita Hoitotyö">
+  </picture></div>
   <div id="clock" class="clock">
     <div class="time"></div>
     <div class="date"></div>
