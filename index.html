@@ -21,7 +21,7 @@
     :root { --bg:#111; --card:#1c1c1e; --text:#f2f2f7; --muted:#9a9aa0; --line:#2c2c2e; }
   }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:Vazirmatn, -apple-system, system-ui, Tahoma, sans-serif; background:var(--bg); color:var(--text);
+  body { margin:0; font-size:20px; line-height:1.55; font-family:Vazirmatn, -apple-system, system-ui, Tahoma, sans-serif; background:var(--bg); color:var(--text);
          padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 90px); }
   .top { text-align:center; background:#fff; color:#1d1d1f;
           margin:calc(-1 * (env(safe-area-inset-top) + 12px)) -14px 14px;
@@ -30,8 +30,8 @@
   .logo { display:inline-block; }
   .logo img { width:min(62vw, 260px); display:block; }
   .clock { margin-top:6px; direction:ltr; }
-  .clock .time { font-size:46px; font-weight:800; line-height:1.1; letter-spacing:1px; }
-  .clock .date { font-size:19px; font-weight:600; margin-top:2px; }
+  .clock .time { font-size:53px; font-weight:800; line-height:1.1; letter-spacing:1px; }
+  .clock .date { font-size:24px; font-weight:600; margin-top:2px; }
   .gear { position:fixed; left:16px; bottom:calc(env(safe-area-inset-bottom) + 18px); width:54px; height:54px;
           border-radius:50%; padding:0; display:flex; align-items:center; justify-content:center;
           background:var(--card); color:var(--text); box-shadow:0 4px 14px rgba(0,0,0,.2); }
@@ -39,22 +39,22 @@
   button.primary { background:var(--primary); color:#fff; }
   button.danger { background:transparent; color:var(--red); }
   .card { background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; }
-  .next .big { font-size:20px; font-weight:700; margin:4px 0; }
-  .muted { color:var(--muted); font-size:14px; }
+  .next .big { font-size:25px; font-weight:700; margin:4px 0; }
+  .muted { color:var(--muted); font-size:18px; }
   .month { display:flex; justify-content:space-between; align-items:center; margin:16px 0 8px; }
-  .month b { font-size:17px; }
-  .day { font-size:14px; color:var(--muted); margin:14px 4px 6px; }
+  .month b { font-size:21px; }
+  .day { font-size:18px; color:var(--muted); margin:14px 4px 6px; }
   .shift { display:flex; gap:10px; background:var(--card); border-radius:12px; padding:12px; margin-bottom:6px; cursor:pointer; }
   .bar { width:6px; border-radius:3px; flex:none; }
   .shift .t { font-weight:600; }
-  .warn { font-size:13px; margin-top:4px; }
-  .rest { font-size:13px; margin-top:4px; color:#2e8b57; }
+  .warn { font-size:16px; margin-top:4px; }
+  .rest { font-size:16px; margin-top:4px; color:#2e8b57; }
   .warn.red { color:var(--red); } .warn.orange { color:var(--orange); } .warn.yellow { color:var(--yellow); }
   .fab { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom) + 18px);
-         padding:14px 28px; font-size:17px; border-radius:30px; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+         padding:14px 28px; font-size:21px; border-radius:30px; box-shadow:0 4px 14px rgba(0,0,0,.25); }
   dialog { border:0; border-radius:16px; padding:16px; width:min(94vw, 460px); background:var(--card); color:var(--text); max-height:88vh; }
   dialog::backdrop { background:rgba(0,0,0,.4); }
-  label { display:block; font-size:14px; color:var(--muted); margin:12px 0 4px; }
+  label { display:block; font-size:18px; color:var(--muted); margin:12px 0 4px; }
   input, select, textarea { font:inherit; width:100%; padding:10px; border-radius:10px; border:1px solid var(--line);
                             background:var(--bg); color:var(--text); }
   .row { display:flex; gap:8px; } .row > * { flex:1; }
@@ -69,16 +69,21 @@
   dialog.alert { padding:0; overflow:hidden; width:min(92vw, 420px); }
   .a-head { color:#fff; text-align:center; padding:22px 16px 16px; }
   .a-head.red { background:var(--red); } .a-head.orange { background:var(--orange); } .a-head.yellow { background:#b8860b; }
-  .a-icon { font-size:46px; line-height:1; }
-  .a-title { font-size:21px; font-weight:800; margin-top:8px; }
-  .a-body { padding:16px; font-size:16px; line-height:1.7; }
+  .a-icon { font-size:53px; line-height:1; }
+  .a-title { font-size:26px; font-weight:800; margin-top:8px; }
+  .a-body { padding:16px; font-size:20px; line-height:1.7; }
   .a-body .item { padding:10px 12px; border-radius:10px; background:var(--bg); margin-bottom:8px; }
   .a-actions { display:flex; flex-direction:column; gap:8px; padding:0 16px 16px; }
-  .a-actions button { padding:14px; font-size:17px; font-weight:700; }
+  .a-actions button { padding:14px; font-size:21px; font-weight:700; }
   .a-back { background:var(--primary); color:#fff; }
   .a-save { background:transparent; border:2px solid var(--line) !important; }
-  h3 { margin:18px 0 4px; font-size:16px; }
-  .sum div { display:flex; justify-content:space-between; padding:4px 0; font-size:14px; }
+  h3 { margin:18px 0 4px; font-size:20px; }
+  .sum div { display:flex; justify-content:space-between; padding:4px 0; font-size:18px; }
+  .preset-row { grid-template-columns:1fr 1fr 44px; }
+  .preset-row > input:first-child { grid-column:1 / -1; }
+  .preset-row > *, .wp-row > *, .row > * { min-width:0; }
+  input[type=time] { padding:10px 6px; }
+  .preset-row { padding-bottom:8px; border-bottom:1px dashed var(--line); margin-bottom:10px; }
 </style>
 </head>
 <body>
@@ -111,7 +116,7 @@
 
 <!-- فرم شیفت -->
 <dialog id="shiftDlg">
-  <h2 id="shiftTitle" style="margin:0 0 4px;font-size:18px"></h2>
+  <h2 id="shiftTitle" style="margin:0 0 4px;font-size:22px"></h2>
   <label>تاریخ</label>
   <input type="date" id="fDate">
   <label>محل کار</label>
@@ -151,7 +156,7 @@
 
 <!-- تنظیمات -->
 <dialog id="setDlg">
-  <h2 style="margin:0;font-size:18px">تنظیمات</h2>
+  <h2 style="margin:0;font-size:22px">تنظیمات</h2>
 
   <h3>محل‌های کار</h3>
   <div class="muted">نام، رنگ، دقیقه رانندگی از خانه</div>
