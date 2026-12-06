@@ -101,8 +101,8 @@
   .wday .dots { display:flex; gap:3px; height:10px; }
   .wday .dots i { width:10px; height:10px; border-radius:50%; display:block; }
   .wday.today .dots i { box-shadow:0 0 0 1.5px #fff; }
-  .wd.narrow { display:none; }
-  @media (max-width:400px) { .wd.long { display:none; } .wd.narrow { display:block; } }
+  .week .wday { font-family:Vazirmatn, -apple-system, system-ui, sans-serif; }
+  @media (max-width:360px) { .wday .wd { font-size:13px; } .wday .dn { font-size:19px; } }
 </style>
 </head>
 <body>
@@ -116,7 +116,7 @@
 </header>
 
 <div id="next" class="card next"></div>
-<div id="week" class="card week"></div>
+<div id="week" class="card week" dir="ltr"></div>
 
 <div class="month">
   <button onclick="moveMonth(-1)">ماه قبل</button>
@@ -361,9 +361,8 @@ function render() {
     const dateStr = `${day.getFullYear()}-${pad2(day.getMonth() + 1)}-${pad2(day.getDate())}`;
     wk += `
       <button class="wday ${i === 0 ? 'today' : ''}" onclick="${list[0] ? `openShift('${list[0].id}')` : `openShift(null, '${dateStr}')`}">
-        <span class="wd long">${day.toLocaleDateString('fa-IR', { weekday: 'long' })}</span>
-        <span class="wd narrow">${day.toLocaleDateString('fa-IR', { weekday: 'narrow' })}</span>
-        <span class="dn">${fa(day.getDate())}</span>
+        <span class="wd">${day.toLocaleDateString('en-GB', { weekday: 'short' })}</span>
+        <span class="dn">${day.getDate()}</span>
         <span class="dots">${list.slice(0, 4).map(s => `<i style="background:${wpOf(s.wp).color}"></i>`).join('')}</span>
       </button>`;
   }
@@ -587,7 +586,15 @@ tick(); setInterval(tick, 10 * 1000);
 // ---------- شروع ----------
 render();
 setInterval(render, 60 * 1000); // کارت «شیفت بعدی» به‌روز بماند
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    // look for a new version every time the app is opened or comes back to the front
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  // when a new version takes over, reload once so it shows straight away
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+}
 </script>
 </body>
 </html>
